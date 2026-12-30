@@ -90,7 +90,11 @@ def answer(question: str) -> str:
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
     )
-    return resp.choices[0].message.content
+    answer_text = resp.choices[0].message.content
+
+    # Показываем источники (первые 200 символов каждого фрагмента)
+    sources = "\n\n".join(f"— {c[:200]}..." for c in chunks)
+    return f"{answer_text}\n\nИсточники:\n{sources}"
 
 
 if __name__ == "__main__":
