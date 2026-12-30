@@ -34,13 +34,23 @@ def load_documents(folder: str) -> list[str]:
 
 
 def chunk_text(text: str, chunk_size: int = 512, overlap: int = 128) -> list[str]:
+    """Режет текст по абзацам, а не по символам."""
+    paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
     chunks = []
-    start = 0
-    while start < len(text):
-        end = start + chunk_size
-        chunks.append(text[start:end])
-        start = end - overlap
-    return [c for c in chunks if c.strip()]
+    current = ""
+
+    for para in paragraphs:
+        if len(current) + len(para) <= chunk_size:
+            current += "\n" + para if current else para
+        else:
+            if current:
+                chunks.append(current)
+            current = para
+
+    if current:
+        chunks.append(current)
+
+    return chunks
 
 
 def build_index(folder: str = "docs") -> None:
@@ -54,7 +64,7 @@ def build_index(folder: str = "docs") -> None:
 
     all_chunks = []
     for text in texts:
-        all_chunks.extend(chunk_text(text))
+        all_chunks.extend(chunk_text(text, chunk_size=1024, overlap=128))
 
     embeddings = embedder.encode(all_chunks).tolist()
     ids = [f"chunk-{i}" for i in range(len(all_chunks))]
@@ -63,7 +73,7 @@ def build_index(folder: str = "docs") -> None:
     print(f"Индекс построен: {len(all_chunks)} фрагментов")
 
 
-def retrieve(question: str, top_k: int = 3) -> list[str]:
+def retrieve(question: str, top_k: int = 5) -> list[str]:
     chroma = chromadb.PersistentClient(path=CHROMA_PATH)
     collection = chroma.get_or_create_collection(COLLECTION)
 
